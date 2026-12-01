@@ -44,6 +44,8 @@ En el Adaptador 2, *Modo promiscuo = Permitir todo*.
 
 Con la VM apagada se activó la virtualización anidada en la configuración del procesador.
 
+Comprobación dentro del nodo: egrep -c '(vmx|svm)' /proc/cpuinfo devuelve 6 coincidencias y /dev/kvm existe (ver Evidencias → KVM). KVM está disponible: se pueden crear VM KVM y contenedores LXC.
+
 ### 6. Instalar Proxmox en el VDI
 
 Se montó la ISO y se arrancó con *Install Proxmox VE (Graphical)*. El disco de destino es el VDI de 80 GB.
@@ -117,14 +119,14 @@ Salida de hostnamectl, ip -br addr, pveversion y df -h:
 
 ### KVM
 
-Comprobacion de si KVM está disponible
+Comprobación de KVM dentro del nodo con egrep -c '(vmx|svm)' /proc/cpuinfo y ls -l /dev/kvm: existe /dev/kvm, así que KVM está disponible.
 
 ![KVM](../evidencias/capturas-o-salidas/s03-KVM.png)
 
 
 ## Conclusión
 
-Se instaló Proxmox VE en una VM de VirtualBox con 3 CPU, 8 GB de RAM y 80 GB de disco. La red de gestión está en vmbr1 (192.168.56.20/24) y la salida a Internet en vmbr0 (10.0.2.30/24), según el diseño de 02-diagrama-red.md. El panel es accesible desde el navegador del anfitrión en https://192.168.56.20:8006.
+Se instaló Proxmox VE en una VM de VirtualBox con 3 CPU, 8 GB de RAM y 80 GB de disco. La red de gestión está en vmbr1 (192.168.56.20/24) y la salida a Internet en vmbr0 (10.0.2.30/24), según el diseño de 02-diagrama-red.md. El panel es accesible desde el navegador del anfitrión en https://192.168.56.20:8006. La virtualización anidada está disponible: existe /dev/kvm.
 
 ## Fase 4. Configuración base del nodo
 
@@ -306,7 +308,7 @@ Después, apt update descarga de download.proxmox.com (pve-no-subscription) y de
 ![apt update sin errores](../evidencias/capturas-o-salidas/s04-apt-update.png)
 
 
-### 3. Revisa quien puede administrar el nodo
+### 3. Revisa quién puede administrar el nodo
 
 ```
 pveum user list
@@ -321,8 +323,9 @@ pve-firewall status
 | Cuenta | Dónde se utiliza | Rol o permisos | Ámbito | Para qué la necesitas |
 |---|---|---|---|---|
 | root@pam | Panel de Proxmox (https://192.168.56.20:8006) y consola del nodo | Administración completa | Todo el nodo (ruta /) | Preparación, administración y recuperación del nodo |
+| alumno-lectura@pve | Panel de Proxmox (ventana privada) | AulaLectura (Sys.Audit), retirado al final del ejercicio | /nodes/pve-gonzalvez, sin propagar | Prueba de acceso limitado |
 
-Solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. No se han creado otros usuarios, roles ni grupos. Las cuentas del interior de srv-aso y cli-linux se documentarán al crearlas. Las contraseñas no aparecen en capturas ni en el repositorio.
+Solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. Para el ejercicio guiado se crearon la cuenta alumno-lectura@pve y el rol AulaLectura (ver abajo); no se usan para administrar el nodo y no tienen ninguna asignación activa.
 
 El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado, según pve-firewall status. Aislamiento del laboratorio: la red 192.168.56.0/24 es solo-anfitrión, el panel solo se abre desde el anfitrión y de momento, el nodo no reenvía el tráfico de vmbr1 hacia Internet. 
 
