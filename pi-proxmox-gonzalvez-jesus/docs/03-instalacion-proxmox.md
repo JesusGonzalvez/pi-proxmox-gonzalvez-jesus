@@ -27,7 +27,7 @@ En **Ayuda → Acerca de VirtualBox**
 
 ### 3. Reservar recursos para el anfitrión
 
-La VM usa 8 GB de RAM y 3 CPU, y deja el resto de recursos para Windows.
+La VM usa 8 GB de RAM y 3 CPU, y deja el resto de recursos para el sistema anfitrión: 7 GiB de los 15 GiB de RAM y 5 de los 8 hilos.
 
 ### 4. Adaptadores de red
 
@@ -42,7 +42,7 @@ En el Adaptador 2, *Modo promiscuo = Permitir todo*.
 
 ### 5. Virtualización anidada
 
-Con la VM apagada se activó la virtualización anidada en la configuracion del procesador
+Con la VM apagada se activó la virtualización anidada en la configuración del procesador.
 
 ### 6. Instalar Proxmox en el VDI
 
@@ -57,7 +57,7 @@ Se montó la ISO y se arrancó con *Install Proxmox VE (Graphical)*. El disco de
 | Gateway | 10.0.2.2 |
 | DNS | 8.8.8.8 |
 
-Al terminar se quito la ISO y se reinició.
+Al terminar se quitó la ISO y se reinició.
 
 ### 7. Configurar IP de gestión, hostname y DNS, y abrir el panel
 
@@ -95,6 +95,8 @@ El panel se abre desde el navegador del anfitrión en https://192.168.56.20:8006
 
 ## Evidencias
 
+Las siguientes capturas corresponden a la primera instalación (portátil con 6 CPU y 10 GB). La VM actual (3 CPU, 8 GB) se muestra en la captura de KVM y en las de la fase 4.
+
 ### Panel de Proxmox
 
 ![Panel de Proxmox](../evidencias/capturas-o-salidas/s03-panel-proxmox.png)
@@ -122,13 +124,13 @@ Comprobacion de si KVM está disponible
 
 ## Conclusión
 
-Se instaló Proxmox VE en una VM de VirtualBox con 3 CPU, 8 GB de RAM y 80 GB de disco. La red de gestión está en vmbr1 (192.168.56.20/24) y la salida a Internet en vmbr0 (10.0.2.30/24), según el diseño de 02-diagrama-red.md. El panel es accesible desde el navegador del anfitrión en https://192.168.56.20:8006. El nesting no pudo usarse por la seguridad basada en virtualización de Windows, lo que queda documentado en Incidencias. La virtualización anidada está disponible: se comprobó con "/dev/kvm".
+Se instaló Proxmox VE en una VM de VirtualBox con 3 CPU, 8 GB de RAM y 80 GB de disco. La red de gestión está en vmbr1 (192.168.56.20/24) y la salida a Internet en vmbr0 (10.0.2.30/24), según el diseño de 02-diagrama-red.md. El panel es accesible desde el navegador del anfitrión en https://192.168.56.20:8006.
 
-# Fase 4. Configuración base del nodo
+## Fase 4. Configuración base del nodo
 
 ### 1. Revisa dónde se guardará cada cosa
 
-### 1. Identificación de discos
+#### Identificación de discos
 
 En Nodo → Discos localizamos el disco donde está instalado Proxmox: es el VDI de 80 GB de VirtualBox. El disco físico que guarda ese VDI pertenece al anfitrión, así que son dos niveles distintos.
 
@@ -165,7 +167,7 @@ La VM tiene una instantánea: el disco base pve-gonzalvez.vdi queda en solo lect
 
 #### Relaciona cada almacenamiento con su contenido
 
-En la conexion del nodo entramos en Datacenter > Storage y revisamos el almacenamiento:
+En la conexión del nodo entramos en Datacenter > Storage y revisamos el almacenamiento:
 
 
 | Almacenamiento | Backend | Ruta o pool real | Disco que lo sostiene | Contenido habilitado | Espacio disponible |
@@ -187,20 +189,44 @@ df -h
 
 ![Almacenamiento](../evidencias/capturas-o-salidas/s04-Almacenamiento.png)
 
+Se ha comprobado cada entrada y no se ha dado por supuesta su configuración. Que haya cuatro almacenamientos no significa que haya cuatro discos: local y backups comparten el volumen pve-root, y local-lvm está en el mismo grupo pve, todo en pve-gonzalvez.vdi. Solo copias-disco está en otro disco virtual (pve-datos.vdi), y los dos VDI están en el mismo disco físico del anfitrión.
 
-Comprobamos que el espacio de cada almacenamiento coincide con lo que muestra Datacenter → Storage, y que backups aparece como active en pvesm status. local-lvm solo admite discos de máquinas y contenedores, no adnite ISO ni copias, por eso las copias van a backups.
+Probamos la subida de una ISO. local ofrece ISO Images con el botón Upload, y local-lvm no ofrece esa pestaña:
 
-Disco anfitrión → VDI de Proxmox → grupo pve → discos de srv-aso y cli-linux → sistema de archivos de cada invitado. Cada capa usa espacio de la anterior.
+![ISO en local](../evidencias/capturas-o-salidas/s04-iso-local.png)
+
+![local-lvm sin ISO Images](../evidencias/capturas-o-salidas/s04-iso-local-lvm.png)
+
+Un pool LVM-thin guarda volúmenes de bloques para los discos de las máquinas y no tiene sistema de archivos ni carpetas, y una ISO es un archivo que necesita una ruta donde guardarse. Por eso local-lvm solo admite Disk image y Container.
 
 | Contenido | Destino | Motivo |
 |---|---|---|
 | ISO de instalación | local | Admite ISO y tiene espacio libre |
 | Disco de srv-aso y cli-linux | local-lvm | Admite discos de VM y contenedores |
-| Copias de seguridad | backups | Contenido de backup habilitado y disponible en pvesm status |
+| Copias de seguridad | backups y copias-disco | Contenido de backup habilitado y disponible en pvesm status; copias-disco está fuera del disco del sistema |
 
-Espacio libre en el disco del anfitrión: 116GB libres. El VDI es dinámico y puede crecer hasta 80 GB, así que el disco del anfitrión puede alojar ese crecimiento, aunque Proxmox vea ese espacio como suyo.
+#### Prepara el destino de las copias
 
-Riesgo: el laboratorio y las copias están en el mismo disco físico. Si ese disco falla, se pierden a la vez el VDI, los discos de las máquinas y las copias.
+local ya admite VZDump backup file, pero se crea un almacenamiento propio para las copias de la fase 9. La ruta /srv/backups es nueva y no corresponde a otro recurso del laboratorio:
+
+```
+mkdir -p /srv/backups
+pvesm add dir backups --path /srv/backups --content backup
+pvesm set backups --nodes pve-gonzalvez
+findmnt -T /srv/backups
+df -h /srv/backups
+pvesm status
+```
+
+![Creación de backups](../evidencias/capturas-o-salidas/s04-backup.png)
+
+![Comprobación del destino de copias](../evidencias/capturas-o-salidas/s04-destino-copias.png)
+
+Comprobado: backups admite VZDump backup file, está limitado al nodo pve-gonzalvez, no es compartido y aparece activo en pvesm status. findmnt -T indica que /srv/backups está en /dev/mapper/pve-root, el mismo volumen que el sistema y local, con 24 GiB libres.
+
+Espacio libre en el disco del anfitrión: 116 GB. Los VDI son dinámicos: pve-gonzalvez.vdi (con su disco diferencial) puede crecer hasta unos 80 GB y pve-datos.vdi hasta 20 GB. Los 100 GB máximos caben en los 116 GB libres, aunque Proxmox vea ese espacio como suyo.
+
+Riesgo: el laboratorio y las copias están en el mismo disco físico. Si ese disco falla, se pierden a la vez los VDI, los discos de las máquinas y las copias.
 
 Pendiente: la copia real, que se hará en la fase 9.
 
