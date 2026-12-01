@@ -2,7 +2,7 @@
 
 La bitacora es el registro cronologico del trabajo. Anade una entrada al final
 de cada sesion y conserva las anteriores. Escribe datos comprobables y enlaza
-las evidencias utiles; evita frases generales como "he trabajado en Proxmox".
+las evidencias utiles, evita frases generales como "he trabajado en Proxmox".
 
 ## Sesion 01 - 13/10/2026
 
@@ -19,7 +19,7 @@ las evidencias utiles; evita frases generales como "he trabajado en Proxmox".
 - Objetivo: diseñar la red de Proxmox antes de instalarlo (Fase 2).
 - Acciones realizadas: Rellenar el documento 02-diagrama-red.md.
 - Decisiones y motivos: Nodo: pve-gonzalvez con vmbr0 (salida a Internet) y vmbr1 (laboratorio 192.168.56.0/24). IP: nodo 192.168.56.20, srv-aso 192.168.56.30, cli-linux 192.168.56.40. Puertos: 8006, 22 y 445.
-- Pruebas y resultados: Ninguna todavía; se validarán al instalar Proxmox.
+- Pruebas y resultados: Ninguna todavía, se validarán al instalar Proxmox.
 - Documentos o evidencias: 02-diagrama-red.md.
 - Incidencias y solucion o estado pendiente: Ninguna.
 - Siguiente paso: Fase 3, instalación de Proxmox.
@@ -37,9 +37,9 @@ las evidencias utiles; evita frases generales como "he trabajado en Proxmox".
 ## Sesion 04 - 17/11/2026
 
 - Objetivo: configuración base del nodo (Fase 4, apartados 1 y 2: almacenamiento y red).
-- Acciones realizadas: Reinstalada la VM pve-gonzalvez en el equipo del instituto (anfitrión Linux, Intel Core i3-12100, 15 GiB de RAM; VM de 3 CPU, 8 GB de RAM y VDI de 80 GB), sustituyendo la instalación del portátil del 27/10. Revisado el almacenamiento en Datacenter → Storage (local y local-lvm) y creado backups en /srv/backups. Revisadas las interfaces vmbr0 y vmbr1 (ip -br addr, ip route) y ejecutado apt update.
+- Acciones realizadas: Reinstalada la VM pve-gonzalvez en el equipo del instituto (anfitrión Linux, Intel Core i3-12100, 15 GiB de RAM, VM de 3 CPU, 8 GB de RAM y VDI de 80 GB), sustituyendo la instalación del portátil del 27/10. Revisado el almacenamiento en Datacenter → Storage (local y local-lvm) y creado backups en /srv/backups. Revisadas las interfaces vmbr0 y vmbr1 (ip -br addr, ip route) y ejecutado apt update.
 - Decisiones y motivos: Copias en un almacenamiento propio (backups), aunque está en el mismo disco físico que el laboratorio (riesgo documentado). Instalación en el equipo del instituto por ⟨motivo de la reinstalación⟩.
-- Pruebas y resultados: pvesm status muestra backups activo (23,6 GiB libres; local-lvm 29,9 GiB). ip -br addr muestra vmbr0 10.0.2.30/24 y vmbr1 192.168.56.20/24, e ip route la ruta por defecto vía 10.0.2.2. egrep -c '(vmx|svm)' /proc/cpuinfo devuelve 6 y existe /dev/kvm: KVM disponible. apt update descarga las listas de Debian, pero los repositorios enterprise de Proxmox dan error 401.
+- Pruebas y resultados: pvesm status muestra backups activo (23,6 GiB libres, local-lvm 29,9 GiB). ip -br addr muestra vmbr0 10.0.2.30/24 y vmbr1 192.168.56.20/24, e ip route la ruta por defecto vía 10.0.2.2. egrep -c '(vmx|svm)' /proc/cpuinfo devuelve 6 y existe /dev/kvm: KVM disponible. apt update descarga las listas de Debian, pero los repositorios enterprise de Proxmox dan error 401.
 - Documentos o evidencias: 03-instalacion-proxmox.md y capturas s03-KVM, s04-Almacenamiento, s04-backup, s04-red y s04-comandos.
 - Incidencias y solucion o estado pendiente: Error 401 en los repositorios enterprise (pendiente). Faltan los apartados 3 y 4 de la fase 4.
 - Siguiente paso: completar los accesos de administración y el reparto de recursos.
@@ -53,6 +53,16 @@ las evidencias utiles; evita frases generales como "he trabajado en Proxmox".
 - Documentos o evidencias: 03-instalacion-proxmox.md y capturas s04-nodo, s04-discos, s04-discos-lvm, s04-pveum, s04-usuarios, s04-nproc y s04-resumen.
 - Incidencias y solucion o estado pendiente: Error 401 en los repositorios enterprise (pendiente). Pendiente también en el 03: sección Incidencias, Conclusión de la fase 3 y tabla de cuentas del apartado 3.
 - Siguiente paso: cerrar los pendientes del 03 y continuar con la fase 5, plantilla Linux.
+
+## Sesion 06 - 01/12/2026
+
+- Objetivo: cerrar la fase 4 y corregir la fase 3 del 03 según la revisión del 19/11.
+- Acciones realizadas: Deshabilitados los repositorios enterprise de pve y ceph y añadido el repositorio No-Subscription. Añadido un segundo disco virtual (pve-datos.vdi, 20 GB) con Proxmox apagado, creado en él el directorio copias-disco (ext4, /mnt/pve/copias-disco) con contenido solo Backup, limitado al nodo y sin Shared, reiniciado el nodo y realizadas las comprobaciones. Realizado desde el panel el ejercicio de acceso limitado: cuenta de alumno-lectura@pve y rol AulaLectura (Sys.Audit) asignado a /nodes/pve-gonzalvez sin propagar y retirado al final. Corregidos en el 03 la nota de las capturas s03, el apartado 3 de la fase 3, la Conclusión y la sección Incidencias.
+- Decisiones y motivos: No-Subscription porque es el repositorio de Proxmox para uso sin suscripción y el nodo es un laboratorio aunque no se recomiende para producción. copias-disco separa las copias del disco del sistema dentro del nodo, aunque los dos VDI siguen en el mismo disco físico del anfitrión, 20 GB porque caben en los 116 GB libres (80 + 20 GB como máximo). La cuenta y el rol del ejercicio se mantienen sin asignación.
+- Pruebas y resultados: apt update termina sin errores y descarga de download.proxmox.com (pve-no-subscription). lsblk muestra sdb (20G) tras añadir el disco, lsblk -f, findmnt y df -h muestran /dev/sdb1 ext4 montado en /mnt/pve/copias-disco con 19G libres, y pvesm status lo muestra activo (18,5 GiB) antes y después de reiniciar. Sin rol, alumno-lectura@pve inicia sesión pero no ve el estado del nodo, con AulaLectura, status devuelve los datos del nodo y syslog se deniega por falta de Sys.Syslog, tras retirar la asignación, status se deniega por falta de Sys.Audit.
+- Documentos o evidencias: 03-instalacion-proxmox.md, 10-memoria-tecnica.md y capturas s04-repositorios, s04-apt-update, s04-lsblk-antes, s04-vbox-disco2, s04-lsblk-despues, s04-disco-proxmox, s04-disco-directorio, s04-storage-copias-disco, s04-disco2-montaje, s04-disco2-reinicio, s04-crear-usuario, s04-datacenter-usuario-alumno, s04-nodo-usuario-alumno, s04-crear-rol, s04-asignar-rol, s04-usuario-resumen, s04-status, s04-syslog, s04-retirar-permisos y s04-status-despues.
+- Incidencias y solucion o estado pendiente: Resuelto el error 401 de los repositorios enterprise y aclarado el estado de KVM (disponible).
+- Siguiente paso: Fase 5, plantilla Linux.
 
 Anadir una entrada con esta estructura en cada sesion. El historial de
 GitHub registra los commits; no hace falta incluir el hash del propio
