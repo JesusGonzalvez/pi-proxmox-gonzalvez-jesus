@@ -157,6 +157,7 @@ lvs -o lv_name,vg_name,lv_size,segtype,data_percent,metadata_percent
 |---|---|---|---|---|
 | /dev/sda (VBOX_HARDDISK) | 80 GiB (85,90 GB en el panel, que usa GB decimales) | sda1 BIOS boot (1007K), sda2 EFI (512M, vfat) y sda3 (79,5 GiB), volumen físico LVM del grupo pve | Arranque y volumen físico | pve-gonzalvez.vdi (disco base) más el disco diferencial de la instantánea activa (Snapshots/{233149dc-...}.vdi) |
 | Grupo pve (sobre sda3) | 79,5 GiB, con 9,88 GiB sin asignar | pve-root 29,9 GiB (ext4, montado en /), pve-swap 7,8 GiB y el thin pool pve-data 29,9 GiB (1 GiB de metadatos) | pve-root usa 4,2 GiB (15 %); el pool, 0,00 % de datos y 1,58 % de metadatos | El mismo disco |
+| /dev/sdb (VBOX_HARDDISK), añadido en la ampliación | 20 GiB (21,47 GB en el panel) | sdb1 (ext4, montado en /mnt/pve/copias-disco) | Almacenamiento de copias copias-disco | pve-datos.vdi |
 
 El sistema de archivos raíz está en el volumen lógico pve-root (findmnt /), que depende del grupo pve y este de la partición sda3 del VDI. En el thin pool, Data% y Meta% son porcentajes del pool, no el espacio libre dentro de srv-aso. El grupo conserva además 9,88 GiB sin asignar, que no pertenecen a ningún almacenamiento.
 
@@ -171,7 +172,8 @@ En la conexion del nodo entramos en Datacenter > Storage y revisamos el almacena
 |---|---|---|---|---|---|
 | local | Directory | /var/lib/vz | Volumen lógico pve-root (ext4), en el VDI | Backup, Import, ISO image y Container template | 23,6 GiB |
 | local-lvm | LVM-thin | Thin pool pve-data del grupo pve | Grupo pve (sobre sda3), en el VDI | Disk image y Container | 29,9 GiB |
-| backups | Directory | /srv/backups | Volumen lógico pve-root (el mismo que local), en el VDI | Backup | 23,6 GiB |****
+| backups | Directory | /srv/backups | Volumen lógico pve-root (el mismo que local), en el VDI | Backup | 23,6 GiB |
+| copias-disco | Directory | /mnt/pve/copias-disco | /dev/sdb1 (ext4), en pve-datos.vdi | Backup | 18,5 GiB |
 
 ```
 mkdir -p /srv/backups
