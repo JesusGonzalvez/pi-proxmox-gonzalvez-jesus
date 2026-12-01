@@ -222,11 +222,11 @@ Tras arrancar, lsblk muestra el disco nuevo sdb (20G, sin particiones), distinto
 
 ![lsblk después](../evidencias/capturas-o-salidas/s04-lsblk-despues.png)
 
-![Nodo → Discos con el disco nuevo](../evidencias/capturas-o-salidas/s04-nodo-disco2.png)
+![Nodo → Discos con el disco nuevo](../evidencias/capturas-o-salidas/s04-disco-proxmox.png)
 
 En Discos → Directory → Create: Directory se seleccionó solo /dev/sdb, con ext4, nombre copias-disco y Add Storage activado. Este paso crea un sistema de archivos y borra el contenido del disco elegido, por eso se contrastó antes con las dos salidas de lsblk:
 
-![Create: Directory](../evidencias/capturas-o-salidas/s04-crear-directory.png)
+![Create: Directory](../evidencias/capturas-o-salidas/s04-disco-directorio.png)
 
 En Datacenter → Storage se editó copias-disco para dejar solo el contenido Backup (VZDump backup file), limitado al nodo pve-gonzalvez y sin Shared:
 
