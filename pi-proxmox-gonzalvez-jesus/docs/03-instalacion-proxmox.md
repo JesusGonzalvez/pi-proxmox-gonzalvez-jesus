@@ -274,7 +274,7 @@ pvesm status
 Dos VDI guardados en el mismo disco físico siguen dependiendo de ese disco: esta ampliación separa las copias del disco del sistema dentro del nodo, pero no protege frente a la pérdida del ordenador anfitrión. El disco nuevo se añadió después de la instantánea "proxmox y red", así que pertenece al estado actual y se desconectaría si se restaurase esa instantánea.
 
 
-### 2. Interfaces y red
+### 2. Relaciona las interfaces con tu diseño
 
 En Nodo → System → Network identificamos las interfaces, los bridges y la dirección de gestión:
 
@@ -293,9 +293,20 @@ apt update
 | vmbr0 | nic0 | Adaptador 1 (NAT) | 10.0.2.30/24 | 10.0.2.2 |
 | vmbr1 | nic1 | Adaptador 2 (solo-anfitrión) | 192.168.56.20/24 | |
 
-Comprobamos que la IP, la máscara y el gateway coinciden con 02-diagrama-red.md. La dirección de gestión es 192.168.56.20 (vmbr1), y desde el anfitrión se abre el panel en https://192.168.56.20:8006. El nodo resuelve nombres y accede a los repositorios de Debian, porque apt update descarga sus listas. Los repositorios enterprise de Proxmox devuelven error 401 porque requieren suscripcion de pago. 
+Comprobamos que la IP, la máscara y el gateway coinciden con 02-diagrama-red.md, y relacionamos cada interfaz con su adaptador de VirtualBox. La dirección de gestión es 192.168.56.20 (vmbr1), y desde el anfitrión se abre el panel en https://192.168.56.20:8006.
 
-### 3. Accesos de administración
+Los valores de referencia de la guía del curso (vmbr0 10.0.2.15/24 con gateway 10.0.2.1, vmbr1 192.168.56.10/24 y DNS 10.0.2.3) corresponden a un adaptador Red NAT. Aquí el adaptador 1 es NAT sin red propia, y se compara con el diagrama propio: vmbr0 10.0.2.30/24 con gateway 10.0.2.2, vmbr1 192.168.56.20/24 y DNS 8.8.8.8.
+
+La captura anterior muestra que el nodo resuelve nombres y accede a los repositorios de Debian, pero los repositorios enterprise de Proxmox (pve y ceph) devolvían error 401 porque requieren suscripción de pago. En Nodo → Updates → Repositories se deshabilitaron y se añadió el repositorio No-Subscription. El panel avisa de que no se recomienda para producción, pero es el repositorio de Proxmox para uso sin suscripción y este nodo es un laboratorio:
+
+![Repositorios](../evidencias/capturas-o-salidas/s04-repositorios.png)
+
+Después, apt update descarga de download.proxmox.com (pve-no-subscription) y de Debian, y termina sin errores:
+
+![apt update sin errores](../evidencias/capturas-o-salidas/s04-apt-update.png)
+
+
+### 3. Revisa quien puede administrar el nodo
 
 ```
 pveum user list
@@ -307,7 +318,11 @@ pve-firewall status
 
 ![Usuarios](../evidencias/capturas-o-salidas/s04-usuarios.png)
 
-La cuenta de administración es root@pam (Linux PAM), que se usa en el panel (https://192.168.56.20:8006) y en la consola del nodo. Tiene permisos totales sobre el nodo, y pveum acl list no muestra reglas adicionales. No se han creado otros usuarios ni roles. Las contraseñas no aparecen en capturas ni en el repositorio.
+| Cuenta | Dónde se utiliza | Rol o permisos | Ámbito | Para qué la necesitas |
+|---|---|---|---|---|
+| root@pam | Panel de Proxmox (https://192.168.56.20:8006) y consola del nodo | Administración completa | Todo el nodo (ruta /) | Preparación, administración y recuperación del nodo |
+
+Solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. No se han creado otros usuarios, roles ni grupos. Las cuentas del interior de srv-aso y cli-linux se documentarán al crearlas. Las contraseñas no aparecen en capturas ni en el repositorio.
 
 El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado, según pve-firewall status. Aislamiento del laboratorio: la red 192.168.56.0/24 es solo-anfitrión, el panel solo se abre desde el anfitrión y de momento, el nodo no reenvía el tráfico de vmbr1 hacia Internet. 
 
@@ -324,14 +339,13 @@ free -h
 
 ![Resumen del nodo](../evidencias/capturas-o-salidas/s04-nproc.png)
 
-![Resumen del nodo](../evidencias/capturas-o-salidas/s04-resumen.png)
 
 | Elemento | CPU/vCPU | RAM | Disco o almacenamiento | Motivo del reparto |
 |---|---|---|---|---|
 | Nodo Proxmox | 3 vCPU (VM) | 8 GB en total (7,8 GiB visibles); el nodo usa 1,6 GiB y se reservan 2 GB | VDI de 80 GB | Poder administrar el nodo con las máquinas en marcha |
 | srv-aso | 2 | 2 GB | 10 GB | Servicio principal con carga ligera |
 | cli-linux | 2 | 2 GB | 10 GB | Cliente de pruebas, mismo tamaño para clonar de una plantilla |
-| Plantillas, ISO, copias y margen |  | 2,2 GiB libres (7,8 − 1,6 − 4) | 9,9 GiB libres en local-lvm (29,9 − 20) y 23,6 GiB en local | La plantilla va en local-lvm, las ISO y copias, en local y backups |
+| Plantillas, ISO, copias y margen |  | 2,2 GiB libres (7,8 − 1,6 − 4) | 9,9 GiB libres en local-lvm (29,9 − 20), 23,6 GiB en local y 18,5 GiB en copias-disco | La plantilla va en local-lvm, las ISO y copias, en local y backups |
 
 Medido con free -h: el nodo usa 1,6 GiB de 7,8 GiB con las máquinas apagadas. Al encender srv-aso y cli-linux (2 GB cada uno), el uso previsto es de unos 5,6 GiB, que deja 2,2 GiB libres.
 
