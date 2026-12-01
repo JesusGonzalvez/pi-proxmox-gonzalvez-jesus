@@ -328,6 +328,69 @@ El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado
 
 Pendiente: si se acuerda activar el firewall, preparar antes las reglas y el acceso por la consola de VirtualBox.
 
+#### Ejercicio guiado: acceso limitado
+
+Se crea una cuenta de prueba con un rol de solo lectura sobre el nodo, para comprobar una operación permitida y otra denegada. Todo se hace desde el panel: la sesión de root@pam se mantiene abierta y la cuenta limitada se usa en una ventana privada.
+
+1. Crear la cuenta. En Datacenter → Permissions → Users → Add se creó alumno-lectura en el dominio Proxmox VE authentication server (alumno-lectura@pve), habilitada y sin grupos:
+
+![Crear la cuenta](../evidencias/capturas-o-salidas/s04-crear-usuario.png)
+
+2. Entrar sin rol. En la ventana privada se inició sesión como alumno-lectura@pve. La cuenta se identifica (aparece en la esquina del panel y solo ve su propia cuenta), pero en el nodo solo ofrece Search, Task History y Subscription, sin acceso al estado:
+
+![Sesión de alumno-lectura](../evidencias/capturas-o-salidas/s04-datacenter-usuario-alumno.png)
+
+![Nodo sin rol](../evidencias/capturas-o-salidas/s04-nodo-usuario-alumno.png)
+
+3. Crear el rol. En Datacenter → Permissions → Roles → Create se creó AulaLectura con el privilegio Sys.Audit, sin privilegios de modificación, consola ni apagado:
+
+![Crear el rol](../evidencias/capturas-o-salidas/s04-crear-rol.png)
+
+**4. Asignarlo al nodo.** En Datacenter → Permissions → Add → User Permission:
+
+| Campo | Valor |
+|---|---|
+| Ruta | /nodes/pve-gonzalvez |
+| Usuario | alumno-lectura@pve |
+| Rol | AulaLectura |
+| Propagar | Desmarcado |
+
+![Asignar el rol](../evidencias/capturas-o-salidas/s04-asignar-rol.png)
+
+Tras volver a iniciar sesión en la ventana privada, el Summary del nodo ya carga:
+
+![Summary con el rol](../evidencias/capturas-o-salidas/s04-usuario-resumen.png)
+
+5. Probar una consulta permitida y otra denegada. En dos pestañas de la misma ventana privada:
+
+```
+https://192.168.56.20:8006/api2/json/nodes/pve-gonzalvez/status
+https://192.168.56.20:8006/api2/json/nodes/pve-gonzalvez/syslog?limit=1
+```
+
+![status permitido](../evidencias/capturas-o-salidas/s04-status.png)
+
+![syslog denegado](../evidencias/capturas-o-salidas/s04-syslog.png)
+
+6. Retirar el permiso y repetir. En Datacenter → Permissions se eliminó solo la asignación de AulaLectura en /nodes/pve-gonzalvez, manteniendo la cuenta, y se recargó status en la ventana privada:
+
+![Retirar el permiso](../evidencias/capturas-o-salidas/s04-retirar-permisos.png)
+
+![status tras retirar el permiso](../evidencias/capturas-o-salidas/s04-status-despues.png)
+
+7. Resultados.
+
+| Cuenta y situación | Prueba | Resultado previsto | Resultado obtenido y explicación |
+|---|---|---|---|
+| alumno-lectura@pve, sin ACL | Iniciar sesión | Permitido, sin acceso al estado del nodo | Permitido. La sesión se inicia, pero el nodo solo ofrece Search, Task History y Subscription, sin Summary |
+| Con AulaLectura en el nodo | Consultar status | Permitido | Permitido. Devuelve JSON con uptime, cpu, memory y el modelo de CPU (i3-12100), y el Summary del nodo carga |
+| Con AulaLectura en el nodo | Consultar syslog | Denegado, HTTP 403 | Denegado. Responde "Permission check failed (/nodes/pve-gonzalvez, Sys.Syslog)": el rol no incluye Sys.Syslog |
+| Tras retirar la asignación | Consultar status | Denegado, HTTP 403 | Denegado. Responde "Permission check failed (/nodes/pve-gonzalvez, Sys.Audit)": la cuenta ya no tiene ese privilegio en el nodo |
+
+El rol AulaLectura solo tiene Sys.Audit, que permite consultar el estado del nodo pero no leer su registro (Sys.Syslog) ni modificar nada. Al retirar la asignación, la cuenta sigue existiendo y puede iniciar sesión, pero pierde la autorización para consultar el nodo.
+
+Estado final: la cuenta alumno-lectura@pve y el rol AulaLectura se mantienen, sin ninguna asignación.
+
 ### 4. Reparto de recursos
 
 Presupuesto de la sesión 01 (equipo físico): 2 GB y 2 vCPU para srv-aso y para cli-linux, con 1,6 GB de RAM de margen. Se actualiza con lo observado tras instalar Proxmox en una VM de 3 vCPU, 8 GB de RAM y VDI de 80 GB, sobre un anfitrión con 8 hilos y 15 GiB de RAM.
