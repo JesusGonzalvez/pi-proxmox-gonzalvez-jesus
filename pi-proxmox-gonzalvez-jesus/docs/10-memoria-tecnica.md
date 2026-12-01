@@ -81,7 +81,7 @@ Recursos. Se reservan 2 vCPU, 2 GB de RAM y 10 GB de disco por invitado. El disc
 
 [Bitacora](00-bitacora.md)
 
-Decisiones principales: instalar Proxmox virtualizado en VirtualBox en lugar de en un equipo físico; usar ext4/LVM en lugar de ZFS para no gastar RAM; red de laboratorio solo-anfitrión; repositorio No-Subscription; almacenamientos de copias propios (backups y copias-disco); y 10 GB de disco por invitado. El detalle cronológico está en la bitácora.
+Decisiones principales: instalar Proxmox virtualizado en VirtualBox en lugar de en un equipo físico, usar ext4/LVM en lugar de ZFS para no gastar RAM, red de laboratorio solo-anfitrión, repositorio No-Subscription, almacenamientos de copias propios (backups y copias-disco) y 10 GB de disco por invitado. El detalle cronológico está en la bitácora.
 
 ## Presupuesto y sostenibilidad
 
