@@ -123,6 +123,11 @@ Comprobación de KVM dentro del nodo con egrep -c '(vmx|svm)' /proc/cpuinfo y ls
 
 ![KVM](../evidencias/capturas-o-salidas/s03-KVM.png)
 
+## Incidencias
+
+1. Error 401 en el login del panel. Se intentaba entrar con el dominio Proxmox VE authentication server, donde el usuario no existe. El log de pvedaemon mostraba no such user ('root@pve'). Solución: usar el dominio Linux PAM standard authentication.
+
+2. Error 401 en los repositorios enterprise. apt update fallaba en enterprise.proxmox.com (pve y ceph) porque requieren suscripción de pago. Solución: se deshabilitaron y se añadió el repositorio No-Subscription (ver Fase 4, apartado 2).
 
 ## Conclusión
 
@@ -179,15 +184,6 @@ En la conexión del nodo entramos en Datacenter > Storage y revisamos el almacen
 | backups | Directory | /srv/backups | Volumen lógico pve-root (el mismo que local), en el VDI | Backup | 23,6 GiB |
 | copias-disco | Directory | /mnt/pve/copias-disco | /dev/sdb1 (ext4), en pve-datos.vdi | Backup | 18,5 GiB |
 
-```
-mkdir -p /srv/backups
-pvesm add dir backups --path /srv/backups --content backup
-pvesm status
-df -h
-```
-
-
-![Backup](../evidencias/capturas-o-salidas/s04-backup.png)
 
 ![Almacenamiento](../evidencias/capturas-o-salidas/s04-Almacenamiento.png)
 
@@ -325,7 +321,7 @@ pve-firewall status
 | root@pam | Panel de Proxmox (https://192.168.56.20:8006) y consola del nodo | Administración completa | Todo el nodo (ruta /) | Preparación, administración y recuperación del nodo |
 | alumno-lectura@pve | Panel de Proxmox (ventana privada) | AulaLectura (Sys.Audit), retirado al final del ejercicio | /nodes/pve-gonzalvez, sin propagar | Prueba de acceso limitado |
 
-Solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. Para el ejercicio guiado se crearon la cuenta alumno-lectura@pve y el rol AulaLectura (ver abajo); no se usan para administrar el nodo y no tienen ninguna asignación activa.
+Para administrar el nodo solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. Para el ejercicio guiado se crearon la cuenta alumno-lectura@pve y el rol AulaLectura (ver abajo); no se usan para administrar el nodo y no tienen ninguna asignación activa.
 
 El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado, según pve-firewall status. Aislamiento del laboratorio: la red 192.168.56.0/24 es solo-anfitrión, el panel solo se abre desde el anfitrión y de momento, el nodo no reenvía el tráfico de vmbr1 hacia Internet. 
 
@@ -403,7 +399,7 @@ nproc
 free -h
 ```
 
-![Resumen del nodo](../evidencias/capturas-o-salidas/s04-nproc.png)
+![nproc y free -h](../evidencias/capturas-o-salidas/s04-nproc.png)
 
 
 | Elemento | CPU/vCPU | RAM | Disco o almacenamiento | Motivo del reparto |
@@ -411,7 +407,7 @@ free -h
 | Nodo Proxmox | 3 vCPU (VM) | 8 GB en total (7,8 GiB visibles); el nodo usa 1,6 GiB y se reservan 2 GB | VDI de 80 GB | Poder administrar el nodo con las máquinas en marcha |
 | srv-aso | 2 | 2 GB | 10 GB | Servicio principal con carga ligera |
 | cli-linux | 2 | 2 GB | 10 GB | Cliente de pruebas, mismo tamaño para clonar de una plantilla |
-| Plantillas, ISO, copias y margen |  | 2,2 GiB libres (7,8 − 1,6 − 4) | 9,9 GiB libres en local-lvm (29,9 − 20), 23,6 GiB en local y 18,5 GiB en copias-disco | La plantilla va en local-lvm, las ISO y copias, en local y backups |
+| Plantillas, ISO, copias y margen |  | 2,2 GiB libres (7,8 − 1,6 − 4) | 9,9 GiB libres en local-lvm (29,9 − 20), 23,6 GiB en local y 18,5 GiB en copias-disco | La plantilla va en local-lvm, las ISO en local y las copias en backups o copias-disco |
 
 Medido con free -h: el nodo usa 1,6 GiB de 7,8 GiB con las máquinas apagadas. Al encender srv-aso y cli-linux (2 GB cada uno), el uso previsto es de unos 5,6 GiB, que deja 2,2 GiB libres.
 
