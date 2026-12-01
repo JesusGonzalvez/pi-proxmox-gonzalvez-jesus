@@ -202,6 +202,50 @@ Riesgo: el laboratorio y las copias están en el mismo disco físico. Si ese dis
 
 Pendiente: la copia real, que se hará en la fase 9.
 
+#### Ampliación: segundo disco virtual
+
+Se añade un segundo disco virtual al nodo para practicar la incorporación de un disco. Antes de tocar nada:
+
+```
+lsblk
+```
+
+![lsblk antes](../evidencias/capturas-o-salidas/s04-lsblk-antes.png)
+
+Solo aparece sda. Con Proxmox apagado de forma ordenada, en Configuración → Almacenamiento de la VM se conservó pve-gonzalvez.vdi y se añadió al controlador SATA un VDI nuevo, pve-datos.vdi, de 20 GB:
+
+![Configuración de VirtualBox](../evidencias/capturas-o-salidas/s04-vbox-disco2.png)
+
+Tras arrancar, lsblk muestra el disco nuevo sdb (20G, sin particiones), distinto del disco del sistema, y Nodo → Discos lo muestra sin usar (21,47 GB, serie VBe6abb53f-0f89a254):
+
+![lsblk después](../evidencias/capturas-o-salidas/s04-lsblk-despues.png)
+
+![Nodo → Discos con el disco nuevo](../evidencias/capturas-o-salidas/s04-nodo-disco2.png)
+
+En Discos → Directory → Create: Directory se seleccionó solo /dev/sdb, con ext4, nombre copias-disco y Add Storage activado. Este paso crea un sistema de archivos y borra el contenido del disco elegido, por eso se contrastó antes con las dos salidas de lsblk:
+
+![Create: Directory](../evidencias/capturas-o-salidas/s04-crear-directory.png)
+
+En Datacenter → Storage se editó copias-disco para dejar solo el contenido Backup (VZDump backup file), limitado al nodo pve-gonzalvez y sin Shared:
+
+![Edición de copias-disco](../evidencias/capturas-o-salidas/s04-storage-copias-disco.png)
+
+```
+lsblk -f
+findmnt --mountpoint /mnt/pve/copias-disco
+df -h /mnt/pve/copias-disco
+pvesm status
+```
+
+![Montaje de copias-disco](../evidencias/capturas-o-salidas/s04-disco2-montaje.png)
+
+/dev/sdb1 es ext4 y está montado en /mnt/pve/copias-disco, con 20G de tamaño y 19G libres, y copias-disco aparece activo en pvesm status (18,5 GiB disponibles). Tras reiniciar el nodo se repitieron las comprobaciones: el destino sigue montado en el disco nuevo y activo:
+
+![Comprobación tras reiniciar](../evidencias/capturas-o-salidas/s04-disco2-reinicio.png)
+
+Dos VDI guardados en el mismo disco físico siguen dependiendo de ese disco: esta ampliación separa las copias del disco del sistema dentro del nodo, pero no protege frente a la pérdida del ordenador anfitrión. El disco nuevo se añadió después de la instantánea "proxmox y red", así que pertenece al estado actual y se desconectaría si se restaurase esa instantánea.
+
+
 ### 2. Interfaces y red
 
 En Nodo → System → Network identificamos las interfaces, los bridges y la dirección de gestión:
