@@ -55,6 +55,6 @@ Ninguna en el diseño.
 
 ## Conclusion
 
-El diseño se implementó sin cambios en la instalación (03-instalacion-proxmox.md).
+El diseño se implementó en la instalación (03-instalacion-proxmox.md). En la fase 5 se cambió el DNS del nodo a 10.0.2.3 y se activó el NAT del nodo hacia vmbr1.
 
 [Volver al indice](../README.md)
