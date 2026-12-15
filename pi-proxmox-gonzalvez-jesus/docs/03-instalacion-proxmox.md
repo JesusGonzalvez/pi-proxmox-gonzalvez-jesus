@@ -325,7 +325,7 @@ pve-firewall status
 
 Para administrar el nodo solo se usa root@pam. No es una cuenta limitada: puede modificar o borrar cualquier recurso del nodo, y pveum acl list no muestra reglas adicionales. Para el ejercicio guiado se crearon la cuenta alumno-lectura@pve y el rol AulaLectura (ver abajo); no se usan para administrar el nodo y no tienen ninguna asignación activa.
 
-El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado, según pve-firewall status. Aislamiento del laboratorio: la red 192.168.56.0/24 es solo-anfitrión, el panel solo se abre desde el anfitrión y de momento, el nodo no reenvía el tráfico de vmbr1 hacia Internet. 
+El firewall de Proxmox no es obligatorio en esta práctica y se deja desactivado, según pve-firewall status. Aislamiento del laboratorio: la red 192.168.56.0/24 es solo-anfitrión y el panel solo se abre desde el anfitrión. Desde la fase 5, el nodo reenvía el tráfico de vmbr1 hacia Internet (NAT) para que los invitados puedan instalar paquetes.
 
 Pendiente: si se acuerda activar el firewall, preparar antes las reglas y el acceso por la consola de VirtualBox.
 
