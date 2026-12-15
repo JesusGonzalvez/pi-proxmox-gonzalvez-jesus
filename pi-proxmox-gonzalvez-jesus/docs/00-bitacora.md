@@ -64,6 +64,16 @@ las evidencias utiles, evita frases generales como "he trabajado en Proxmox".
 - Incidencias y solucion o estado pendiente: Resuelto el error 401 de los repositorios enterprise y aclarado el estado de KVM (disponible).
 - Siguiente paso: Fase 5, plantilla Linux.
 
+## Sesion 07 - 15/12/2026
+
+- Objetivo: empezar la fase 5: dar salida a Internet a los invitados y preparar una VM base y un contenedor base.
+- Acciones realizadas: Activado el NAT del nodo para vmbr1 y cambiado su DNS de 8.8.8.8 a 10.0.2.3. Creada la VM 900 linux-base-v1 con Debian 13 (192.168.56.80) y el contenedor sin privilegios 901 ct-base-v1 (192.168.56.85), ambos con el usuario jesus con sudo, SSH y los paquetes comunes; en la VM, además, qemu-guest-agent.
+- Decisiones y motivos: Se preparan las dos rutas de la fase (VM y LXC), con IP fuera de las de srv-aso y cli-linux y recursos mínimos que se ampliarán en la fase 6. Red sin cortafuegos, como en la fase 4.
+- Pruebas y resultados: ip_forward vale 1 y la regla MASQUERADE está activa. qm agent 900 ping responde sin error. En las dos bases, la huella SSH vista desde el anfitrión coincide con la de la consola y sudo -v funciona.
+- Documentos o evidencias: 04-plantilla-linux.md y capturas s05.
+- Incidencias y solucion o estado pendiente: El nodo no resolvía nombres con 8.8.8.8 desde la red del instituto (resuelto con 10.0.2.3). Avisos de idioma por SSH en el CT (resuelto generando es_ES.UTF-8). Pendiente: limpieza, conversión en plantilla y clon de ensayo.
+- Siguiente paso: limpiar las bases, convertirlas en plantilla y probar un clon.
+
 Anadir una entrada con esta estructura en cada sesion. El historial de
 GitHub registra los commits; no hace falta incluir el hash del propio
 commit dentro de su entrada de bitacora.
