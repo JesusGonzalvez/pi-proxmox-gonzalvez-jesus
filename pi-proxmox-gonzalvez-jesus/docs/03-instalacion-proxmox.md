@@ -303,6 +303,8 @@ Después, apt update descarga de download.proxmox.com (pve-no-subscription) y de
 
 ![apt update sin errores](../evidencias/capturas-o-salidas/s04-apt-update.png)
 
+En la fase 5 el DNS del nodo pasó de 8.8.8.8 a 10.0.2.3 porque la red del instituto no deja usar DNS externos, y se activó el NAT para dar salida a los invitados (ver 04-plantilla-linux.md).
+
 
 ### 3. Revisa quién puede administrar el nodo
 
